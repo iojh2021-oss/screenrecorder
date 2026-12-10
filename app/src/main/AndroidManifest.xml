@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- No INTERNET permission on purpose: the app cannot send anything anywhere. CI enforces this. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -8,20 +9,23 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
 
-    <application android:label="Screen Recorder" android:allowBackup="false">
-        <activity android:name=".MainActivity" android:exported="true">
+    <application android:label="Screen Recorder" android:icon="@drawable/ic_app"
+        android:allowBackup="false" android:supportsRtl="true">
+        <activity android:name=".MainActivity" android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Own empty task, so asking for consent never brings the main screen to the front. -->
         <activity android:name=".CaptureActivity" android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
-            android:excludeFromRecents="true"/>
+            android:taskAffinity="" android:excludeFromRecents="true"/>
         <service android:name=".RecorderService" android:exported="false"
             android:foregroundServiceType="specialUse|mediaProjection|microphone">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Floating screen recorder control button"/>
+                android:value="Floating screenshot and screen recording button"/>
         </service>
     </application>
 </manifest>

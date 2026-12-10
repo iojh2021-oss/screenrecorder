@@ -6,10 +6,12 @@ android {
         applicationId 'com.iojh.screenrecorder'
         minSdk 29
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '2.0'
     }
-    buildTypes { release { minifyEnabled false } }
+    // Release build (not debuggable), signed with the build machine's debug key for sideloading.
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    lint { checkReleaseBuilds false }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 // No third-party dependencies on purpose: only Android framework APIs are used.

@@ -7,18 +7,34 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_USER_HOME: /home/runner/.android
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk ScreenRecorder.apk
+      # Keeps the same signing key between builds, so a new APK installs over the old one.
+      - uses: actions/cache@v4
+        with: { path: /home/runner/.android/debug.keystore, key: signing-key-v1 }
+      - run: gradle assembleRelease --no-daemon
+      - run: cp app/build/outputs/apk/release/app-release.apk ScreenRecorder.apk
+      - name: Security check (no network, only known permissions, no libraries)
+        run: |
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n1)aapt2
+          "$AAPT" dump permissions ScreenRecorder.apk | tee perms.txt
+          grep -q SYSTEM_ALERT_WINDOW perms.txt
+          bad=$(grep "^uses-permission" perms.txt | grep -vE "SYSTEM_ALERT_WINDOW|RECORD_AUDIO|POST_NOTIFICATIONS|FOREGROUND_SERVICE(_MEDIA_PROJECTION|_MICROPHONE|_SPECIAL_USE)?'" || true)
+          if [ -n "$bad" ]; then echo "Unexpected permission: $bad"; exit 1; fi
+          if grep -rnE "java\.net\.|android\.net\.(http|Socket|Connectivity)|WebView|DexClassLoader|Runtime\.getRuntime|ProcessBuilder" app/src; then
+            echo "Forbidden API found"; exit 1; fi
+          if grep -nE "^\s*(implementation|api|runtimeOnly)\b" app/build.gradle; then
+            echo "Third-party dependency found"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with: { name: ScreenRecorder-apk, path: ScreenRecorder.apk }
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: Latest APK
-          files: ScreenRecorder.apk
+      - name: Publish to Releases
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Latest APK" --notes "آخرین نسخه" --target "$GITHUB_SHA"
+          gh release upload latest ScreenRecorder.apk --clobber
